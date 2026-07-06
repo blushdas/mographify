@@ -8,12 +8,25 @@
   "scripts": {
     "test": "node bin/mographify.js --help"
   },
-  "keywords": ["mograph", "motion-graphics", "video", "instagram", "reels", "claude", "ai"],
+  "keywords": [
+    "mograph",
+    "motion-graphics",
+    "video",
+    "instagram",
+    "reels",
+    "claude",
+    "ai"
+  ],
   "author": "blushdas",
   "license": "MIT",
-  "engines": { "node": ">=18" },
+  "engines": {
+    "node": ">=18"
+  },
   "repository": {
     "type": "git",
     "url": "https://github.com/blushdas/mographify.git"
+  },
+  "devDependencies": {
+    "prettier": "^3.8.4"
   }
 }
