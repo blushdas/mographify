@@ -86,9 +86,17 @@ slots: `context` `line_1` `line_2` `insight` `cta`
 ## STEP 4 — Slot rules
 
 - Most slots: **1–4 words max**
-- `subtext` `insight` `clarifier` `conclusion` `cta` `punchline`: up to 8 words
+- `subtext` `insight` `clarifier` `conclusion` `cta` `punchline`: up to 8 words — ONLY when the slot spans the full 920px canvas width
 - `layers` / `steps` arrays: 3–5 items, each 1–3 words
 - `accent_step` must exactly match one value in `steps`
+
+**Narrow-column exception** — these slots render inside a fixed-width box narrower than the canvas, not full-width. Cap them at **1–4 words** even though they look like "sub" text:
+- `divide`: `left_sub` `right_sub` (430px column)
+- `before-after`: `before_sub` `after_sub` (320px panel)
+- `convergence`: `input_1` `input_2` `input_3` (330px node), `output` (790px pill)
+- `chain` / `stack-reveal` step/layer labels (650–780px box)
+
+Auto-fit shrinks font-size to prevent visual overflow, but it won't wrap text — a long phrase in a narrow box still fails the QA `text-exceeds-box` check. Keep it short at authoring time instead of relying on the audit to catch it.
 
 ---
 
