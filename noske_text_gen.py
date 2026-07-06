@@ -30,6 +30,8 @@ PILLARS:
 Outputs PNG files to ./output/
 """
 
+from __future__ import annotations
+
 import argparse
 import sys
 import re
