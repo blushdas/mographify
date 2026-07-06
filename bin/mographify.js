@@ -56,7 +56,7 @@ const pillarOverride = flag('pillar');
 
 // ── templates ─────────────────────────────────────────────────────────────────
 if (cmd === 'templates') {
-  const { PALETTES } = require('../lib/palettes');
+  const { PILLARS } = require('../lib/palettes');
   console.log(`  ${W}${B}TEMPLATES  (${list().length} available)${R}\n`);
   list().forEach(t => {
     console.log(`  ${Y}${t.id}${R}`);
@@ -65,7 +65,7 @@ if (cmd === 'templates') {
     console.log('');
   });
   console.log(`  ${W}${B}PILLARS${R}\n`);
-  Object.entries(PALETTES).forEach(([k, p]) => {
+  Object.entries(PILLARS).forEach(([k, p]) => {
     console.log(`  ${p.ansi}${k}${R}  ${D}${p.color}${R}`);
   });
   console.log('');
@@ -100,9 +100,9 @@ if (cmd === 'assemble') {
   if (exitOverride)  plan.exitDuration = exitOverride;
   if (accentOverride) plan.accent      = accentOverride;
   if (pillarOverride) {
-    const { PALETTES } = require('../lib/palettes');
-    if (!PALETTES[pillarOverride]) { fail(`Unknown pillar: ${pillarOverride}. Use: ${Object.keys(PALETTES).join(' ')}`); process.exit(1); }
-    plan.accent = PALETTES[pillarOverride].color;
+    const { PILLARS } = require('../lib/palettes');
+    if (!PILLARS[pillarOverride]) { fail(`Unknown pillar: ${pillarOverride}. Use: ${Object.keys(PILLARS).join(' ')}`); process.exit(1); }
+    plan.accent = PILLARS[pillarOverride].color;
     plan.pillar = pillarOverride;
   }
 
@@ -137,11 +137,30 @@ if (cmd === 'qa') {
   step(`Input: ${htmlPath.replace(os.homedir(), '~')} (${sceneCount} scenes)`);
   console.log('');
   spin('Capturing screenshots');
-  let scenes;
-  try { scenes = qa(htmlPath, { pw: toolchain.pw }); }
+  let scenes, reportPath;
+  try { ({ scenes, reportPath } = qa(htmlPath, { pw: toolchain.pw })); }
   catch (e) { process.stdout.write(' failed\n'); fail(e.message); process.exit(1); }
   spinEnd();
-  scenes.forEach(s => ok(`Scene ${s.scene} → ${s.path.replace(os.homedir(), '~')}`));
+
+  let issueCount = 0;
+  scenes.forEach(s => {
+    const n = (s.issues || []).length;
+    issueCount += n;
+    if (n === 0) {
+      ok(`Scene ${s.scene} clean → ${s.path.replace(os.homedir(), '~')}`);
+    } else {
+      fail(`Scene ${s.scene} — ${n} issue${n > 1 ? 's' : ''} → ${s.path.replace(os.homedir(), '~')}`);
+      s.issues.forEach(i => dim(`    ${i.type}: ${JSON.stringify(i)}`));
+    }
+  });
+  console.log('');
+  step(`Report: ${reportPath.replace(os.homedir(), '~')}`);
+  if (issueCount > 0) {
+    fail(`AUDIT FAILED — ${issueCount} issue${issueCount > 1 ? 's' : ''}. Fix slot values, re-assemble, re-run qa.`);
+    console.log('');
+    process.exit(2);
+  }
+  ok('AUDIT PASSED — all scenes clean');
   console.log('');
   process.exit(0);
 }

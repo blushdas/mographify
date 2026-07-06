@@ -139,13 +139,19 @@ Note the HTML path from the output.
 node ~/Documents/GitHub/mographify/bin/mographify.js qa <HTML_PATH>
 ```
 
-Read each `scene-N.png` with the Read tool. Check:
-1. Text overflow (touching edges)
-2. Labels > 4 words
-3. More than 1 accent element per scene
-4. Crowding or collision
+The command runs an automated geometry + brand audit on every scene (exit 0 = clean, exit 2 = issues):
+- `out-of-frame` — text bbox outside the 1000×1300 viewBox margin
+- `collision` — two text elements overlapping
+- `text-exceeds-box` — text wider than its pill/node rect
+- `low-contrast` — text on a solidly-filled rect below WCAG 3:1
+- `off-brand-font` — text not Helvetica Neue / Georgia
 
-If fails → fix slot values in `mographify-plan.json` → re-assemble → re-QA. Max 2 iterations.
+Details in `qa-report.json` (path printed). On exit 2 → shorten/fix the offending slot values in `mographify-plan.json` → re-assemble → re-QA. Max 2 iterations.
+
+Then read each `scene-N.png` with the Read tool as a visual layer the audit can't judge:
+1. Composition looks balanced, nothing feels cramped
+2. Labels > 4 words (shrunken auto-fit text = slot too long, tighten it)
+3. More than 1 accent element per scene
 
 ---
 
