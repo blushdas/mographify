@@ -171,8 +171,36 @@ node ~/Documents/GitHub/mographify/bin/mographify.js record <HTML_PATH>
 
 ---
 
-## STEP 9 — Report
+## STEP 9 — Upload to Notion (when a Notion script page is the target)
+
+Upload the MP4 **as a file attachment into the Notion page** — never an external/temp link (tmpfiles.org, Discord CDN expire and kill the asset).
+
+Requires `NOTION_API_KEY` (internal integration with access to Content Planner). Three-step File Upload API:
+
+```bash
+# 1. Create upload slot
+UPLOAD=$(curl -s -X POST https://api.notion.com/v1/file_uploads \
+  -H "Authorization: Bearer $NOTION_API_KEY" -H "Notion-Version: 2022-06-28" \
+  -H "Content-Type: application/json" -d '{"mode":"single_part","filename":"<SLUG>.mp4"}')
+UPLOAD_ID=$(echo "$UPLOAD" | jq -r .id)
+
+# 2. Send the file
+curl -s -X POST "https://api.notion.com/v1/file_uploads/$UPLOAD_ID/send" \
+  -H "Authorization: Bearer $NOTION_API_KEY" -H "Notion-Version: 2022-06-28" \
+  -F "file=@<MP4_PATH>"
+
+# 3. Attach to the page under a "MOGRAPH" heading
+curl -s -X PATCH "https://api.notion.com/v1/blocks/<PAGE_ID>/children" \
+  -H "Authorization: Bearer $NOTION_API_KEY" -H "Notion-Version: 2022-06-28" \
+  -H "Content-Type: application/json" \
+  -d "{\"children\":[{\"type\":\"file\",\"file\":{\"type\":\"file_upload\",\"file_upload\":{\"id\":\"$UPLOAD_ID\"}}}]}"
+```
+
+If `NOTION_API_KEY` is unset: report "MOGRAPH upload pending — [local path]" and tell Troy. Do NOT substitute a temp hosting link.
+
+## STEP 10 — Report
 
 - MP4 path + size
+- Notion upload: done / pending (why)
 - Pillar + accent used
 - QA: pass/fail/iterations
