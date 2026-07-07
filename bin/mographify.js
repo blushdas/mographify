@@ -31,8 +31,7 @@ if (!cmd || cmd === '--help' || cmd === '-h') {
   ${D}  --out <dir>       output directory (default: ~/Desktop)${R}
   ${D}  --duration <sec>  override seconds per scene (default: plan value or 10)${R}
   ${D}  --exit <sec>      override exit transition (default: 1.2)${R}
-  ${D}  --accent <hex>    override accent color (default: pillar auto-detect)${R}
-  ${D}  --pillar <name>   force pillar: build mindset process content strategy${R}
+  ${D}  --accent <hex>    override accent color (default: #FEF09A)${R}
 
   ${D}CLAUDE CODE SKILL${R}
   ${D}  Copy claude-skill/SKILL.md to ~/.claude/skills/mographify/SKILL.md${R}
@@ -52,11 +51,10 @@ const outDir    = flag('out');
 const durOverride = flag('duration') ? parseFloat(flag('duration')) * 1000 : null;
 const exitOverride = flag('exit')    ? parseFloat(flag('exit')) * 1000 : null;
 const accentOverride = flag('accent');
-const pillarOverride = flag('pillar');
 
 // ── templates ─────────────────────────────────────────────────────────────────
 if (cmd === 'templates') {
-  const { PILLARS } = require('../lib/palettes');
+  const { ACCENT } = require('../lib/palettes');
   console.log(`  ${W}${B}TEMPLATES  (${list().length} available)${R}\n`);
   list().forEach(t => {
     console.log(`  ${Y}${t.id}${R}`);
@@ -64,11 +62,7 @@ if (cmd === 'templates') {
     console.log(`  ${D}slots: ${t.slots.join(', ')}${R}`);
     console.log('');
   });
-  console.log(`  ${W}${B}PILLARS${R}\n`);
-  Object.entries(PILLARS).forEach(([k, p]) => {
-    console.log(`  ${p.ansi}${k}${R}  ${D}${p.color}${R}`);
-  });
-  console.log('');
+  console.log(`  ${W}${B}ACCENT${R}  ${D}${ACCENT} (white text + this yellow only)${R}\n`);
   process.exit(0);
 }
 
@@ -99,16 +93,10 @@ if (cmd === 'assemble') {
   if (durOverride)   plan.duration     = durOverride;
   if (exitOverride)  plan.exitDuration = exitOverride;
   if (accentOverride) plan.accent      = accentOverride;
-  if (pillarOverride) {
-    const { PILLARS } = require('../lib/palettes');
-    if (!PILLARS[pillarOverride]) { fail(`Unknown pillar: ${pillarOverride}. Use: ${Object.keys(PILLARS).join(' ')}`); process.exit(1); }
-    plan.accent = PILLARS[pillarOverride].color;
-    plan.pillar = pillarOverride;
-  }
 
   step(`Plan:   ${jsonPath.replace(os.homedir(), '~')}`);
   step(`Scenes: ${plan.scenes?.length || 0}`);
-  step(`Pillar: ${plan.pillar || 'default'}  accent: ${plan.accent || '#FEF09A'}`);
+  step(`Accent: ${plan.accent || '#FEF09A'}`);
   console.log('');
 
   let htmlPath;

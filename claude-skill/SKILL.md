@@ -1,16 +1,28 @@
 ---
 name: mographify
 description: >
-  Content brief → JSON scene plan → HTML → QA → 1080×1920 60fps MP4.
-  User pastes any content (brief, outline, bullet list, raw notes).
-  Claude maps it to templates, outputs a JSON plan, assembler builds HTML.
+  Script/brief → LLM-judged scene routing (mograph visual vs Noske vector text) →
+  JSON plan → HTML → self-QA → 1080×1920 60fps MP4. White + desaturated yellow only,
+  Helvetica Neue + Georgia only, no subtitles, BIG text.
   Say "/mographify" then paste your content. Optionally pass flags.
 allowed-tools: Bash Write Read
 ---
 
 # Mographify
 
-Slot-filling pipeline. Claude writes JSON. Code builds the HTML. Faster, cheaper, deterministic.
+Slot-filling pipeline. Claude judges each beat (visual vs vector text), writes JSON. Code builds the HTML. QA is a hard gate.
+
+---
+
+## BRAND LAW (non-negotiable)
+
+- Background: `#000000` only
+- Text colors: `#ffffff` or accent `#FEF09A` (desaturated yellow) — NOTHING else. No grey, no opacity-dimmed text, no other hues.
+- Black text allowed only inside a solid accent highlight box (stat-highlight).
+- Fonts: Helvetica Neue (bold sans) + Georgia (italic serif). Nothing else.
+- Exactly ONE accent element per scene.
+- Text is BIG. Every line readable at arm's length on a phone. If a slot value shrinks the auto-fit below 34px, the copy is too long — cut words, not size.
+- NO subtitles, NO scene counters, NO corner labels, NO small bottom caption lines. Title + mograph/vector-text. That's it.
 
 ---
 
@@ -18,15 +30,14 @@ Slot-filling pipeline. Claude writes JSON. Code builds the HTML. Faster, cheaper
 
 - `duration=N` — seconds per scene (default 10)
 - `exit=N` — exit transition seconds (default 1.2)
-- `pillar=NAME` — force pillar: `build` `mindset` `process` `content` `strategy`
 - `scenes=N` — target number of scenes (default 4–6)
-- `accent=#HEX` — custom accent color
+- `accent=#HEX` — custom accent color (default `#FEF09A`, don't change unless told)
 
 ---
 
 ## STEP 1 — Normalize input
 
-Whatever the user pastes (structured brief, bullet notes, raw paragraphs, title + outline), extract:
+Whatever the user pastes (structured brief, script, bullet notes, raw paragraphs), split it into **beats** — one idea per beat:
 - **HOOK** — tension or provocative opener
 - **PREMISE** — core argument or reframe
 - **POINTS** — 2–4 key supporting ideas
@@ -34,34 +45,59 @@ Whatever the user pastes (structured brief, bullet notes, raw paragraphs, title 
 
 ---
 
-## STEP 2 — Detect pillar + accent
+## STEP 2 — JUDGE each beat: MOGRAPH VISUAL vs VECTOR TEXT
 
-Scan HOOK + POINTS for keyword groups. Highest hit count wins.
+You are the judge. For every beat, decide the scene class before picking a template. State your verdict + one-line reason per beat.
 
-- build → `#FEF09A` — claude code, code, deploy, ship, build, automation, mcp, hooks, runtime, agent
-- mindset → `#7DD3FC` — mental model, mindset, belief, thinking, philosophy, reframe, insight
-- process → `#86EFAC` — workflow, process, system, pipeline, step, framework, loop
-- content → `#FB923C` — content, post, reel, hook, instagram, create, audience, video
-- strategy → `#C4B5FD` — strategy, market, business, leverage, growth, positioning
-- default → `#FEF09A`
+**VECTOR TEXT** (Noske-style — the words ARE the visual) when the beat is:
+- A single punch: one word, one stat, one short declaration
+- An emotional/POV moment ("pov: you didn't quit" → **2025**)
+- A naming moment ("this is called ___")
+- A chapter/section break
+- Anything with NO internal structure — nothing to diagram
+
+**MOGRAPH VISUAL** (diagram) when the beat contains:
+- A relationship: A vs B, A → B, before/after, myth/reality
+- A flow or process: steps, pipeline, chain
+- A hierarchy or stack: layers, inputs converging to output
+- 3+ data points that relate to each other
+
+**Tiebreak:** if you'd have to invent structure to diagram it → VECTOR TEXT. If the words alone lose the relationship → MOGRAPH.
+A good video mixes both. Never all-diagram, never all-text. Hook and close are usually VECTOR TEXT; middle points usually MOGRAPH.
 
 ---
 
-## STEP 3 — Map scenes to templates
+## STEP 3 — Map beats to templates
 
 Target 4–6 scenes. Pick by semantic structure, not surface words.
+
+### Vector-text templates (Noske)
+
+**kinetic-word** — one giant accent word/stat, nothing else
+slots: `word`
+
+**pov-card** — italic setup → giant accent punchline (≥3× setup)
+slots: `setup` `punchline`
+
+**stat-highlight** — white sentence + stat in solid accent box + closing line
+slots: `prefix` `stat` `suffix`
+
+**title-card** — ALL CAPS white title + accent subtitle
+slots: `title` `subtitle`
+
+### Mograph visual templates
 
 **hook-line** — serif/sans contrast opener
 slots: `context` `hero_italic` `hero_bold` `punchline`
 
-**assumption-break** — wrong belief crossed → correct belief
+**assumption-break** — wrong belief struck through → correct belief
 slots: `context` `label_wrong` `label_right` `subtext`
 
-**divide** — two-column comparison
+**divide** — two-column comparison, right side accent
 slots: `left_label` `left_sub` `right_label` `right_sub` `insight`
 
 **big-number** — massive stat with context
-slots: `context` `number` `unit` `insight` `support`
+slots: `context` `number` `unit` `insight`
 
 **convergence** — 3 inputs → 1 output
 slots: `input_1` `input_2` `input_3` `output` `clarifier`
@@ -86,17 +122,18 @@ slots: `context` `line_1` `line_2` `insight` `cta`
 ## STEP 4 — Slot rules
 
 - Most slots: **1–4 words max**
-- `subtext` `insight` `clarifier` `conclusion` `cta` `punchline`: up to 8 words — ONLY when the slot spans the full 920px canvas width
+- `subtext` `insight` `clarifier` `conclusion` `cta` `punchline` `prefix` `suffix` `setup`: up to 8 words — ONLY when the slot spans the full 920px canvas width
+- `kinetic-word` `word`: 1 word or 1 stat, never a phrase
 - `layers` / `steps` arrays: 3–5 items, each 1–3 words
 - `accent_step` must exactly match one value in `steps`
 
-**Narrow-column exception** — these slots render inside a fixed-width box narrower than the canvas, not full-width. Cap them at **1–4 words** even though they look like "sub" text:
+**Narrow-column exception** — these slots render inside a fixed-width box narrower than the canvas. Cap them at **1–4 words**:
 - `divide`: `left_sub` `right_sub` (430px column)
 - `before-after`: `before_sub` `after_sub` (320px panel)
 - `convergence`: `input_1` `input_2` `input_3` (330px node), `output` (790px pill)
 - `chain` / `stack-reveal` step/layer labels (650–780px box)
 
-Auto-fit shrinks font-size to prevent visual overflow, but it won't wrap text — a long phrase in a narrow box still fails the QA `text-exceeds-box` check. Keep it short at authoring time instead of relying on the audit to catch it.
+Auto-fit shrinks font-size to prevent overflow but long copy now FAILS QA (`text-too-small`). Write it short at authoring time.
 
 ---
 
@@ -107,7 +144,6 @@ Write ONLY the JSON to `$TMPDIR/mographify-plan.json`. No HTML, no SVG, no expla
 ```json
 {
   "topic": "short-slug",
-  "pillar": "build",
   "accent": "#FEF09A",
   "duration": 10000,
   "exitDuration": 1200,
@@ -115,19 +151,17 @@ Write ONLY the JSON to `$TMPDIR/mographify-plan.json`. No HTML, no SVG, no expla
     {
       "id": 0,
       "label": "HOOK",
-      "template": "hook-line",
+      "template": "pov-card",
       "slots": {
-        "context": "YOU ARE HOLDING",
-        "hero_italic": "the best AI",
-        "hero_bold": "IN THE WORLD",
-        "punchline": "and using it like Google."
+        "setup": "everyone claims agentic AI.",
+        "punchline": "130 ARE REAL"
       }
     }
   ]
 }
 ```
 
-Apply any flags from Step 0 to `duration`, `exitDuration`, `accent`.
+Apply any flags to `duration`, `exitDuration`, `accent`.
 
 ---
 
@@ -141,25 +175,30 @@ Note the HTML path from the output.
 
 ---
 
-## STEP 7 — QA (dangerouslyDisableSandbox)
+## STEP 7 — SELF-QA (dangerouslyDisableSandbox)
 
 ```bash
 node ~/Documents/GitHub/mographify/bin/mographify.js qa <HTML_PATH>
 ```
 
-The command runs an automated geometry + brand audit on every scene (exit 0 = clean, exit 2 = issues):
+Automated audit on every scene (exit 0 = clean, exit 2 = issues):
 - `out-of-frame` — text bbox outside the 1000×1300 viewBox margin
 - `collision` — two text elements overlapping
 - `text-exceeds-box` — text wider than its pill/node rect
-- `low-contrast` — text on a solidly-filled rect below WCAG 3:1
+- `low-contrast` — text on a filled rect below WCAG 3:1
 - `off-brand-font` — text not Helvetica Neue / Georgia
+- `off-brand-color` — text fill not white / accent / black-in-accent-box
+- `grey-text` — any text with opacity < 1
+- `text-too-small` — any text below 34px (slot copy too long)
+- `subtitle-chrome` — scene labels or counters present
 
-Details in `qa-report.json` (path printed). On exit 2 → shorten/fix the offending slot values in `mographify-plan.json` → re-assemble → re-QA. Max 2 iterations.
+Details in `qa-report.json` (path printed). On exit 2 → fix the offending slot values in `mographify-plan.json` → re-assemble → re-QA. Max 2 iterations.
 
-Then read each `scene-N.png` with the Read tool as a visual layer the audit can't judge:
-1. Composition looks balanced, nothing feels cramped
-2. Labels > 4 words (shrunken auto-fit text = slot too long, tighten it)
-3. More than 1 accent element per scene
+Then read each `scene-N.png` with the Read tool as the visual layer the audit can't judge:
+1. Composition balanced, nothing cramped, text fills the frame confidently (BIG)
+2. Exactly 1 accent element per scene
+3. Nothing that reads as a subtitle or caption strip
+4. Judge call sanity: does the scene class (visual vs vector text) fit the beat?
 
 ---
 
@@ -201,6 +240,6 @@ If `NOTION_API_KEY` is unset: report "MOGRAPH upload pending — [local path]" a
 ## STEP 10 — Report
 
 - MP4 path + size
+- Judge verdicts (scene class per beat)
 - Notion upload: done / pending (why)
-- Pillar + accent used
 - QA: pass/fail/iterations
