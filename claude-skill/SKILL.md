@@ -18,7 +18,8 @@ Slot-filling pipeline. Claude judges each beat (visual vs vector text), writes J
 
 - Background: `#000000` only
 - Text colors: `#ffffff` or accent `#FEF09A` (desaturated yellow) — NOTHING else. No grey, no opacity-dimmed text, no other hues.
-- Black text allowed only inside a solid accent highlight box (stat-highlight).
+- Black text allowed only inside a solid filled box: accent box (stat-highlight) or white pill (hook-title).
+- BANNED Noske styles (subtitle territory): `lower_third`, `narration` captions, grey preamble text. Noske structure yes, Noske grey no.
 - Fonts: Helvetica Neue (bold sans) + Georgia (italic serif). Nothing else.
 - Exactly ONE accent element per scene.
 - Text is BIG. Every line readable at arm's length on a phone. If a slot value shrinks the auto-fit below 34px, the copy is too long — cut words, not size.
@@ -65,6 +66,13 @@ You are the judge. For every beat, decide the scene class before picking a templ
 **Tiebreak:** if you'd have to invent structure to diagram it → VECTOR TEXT. If the words alone lose the relationship → MOGRAPH.
 A good video mixes both. Never all-diagram, never all-text. Hook and close are usually VECTOR TEXT; middle points usually MOGRAPH.
 
+**Kinetic variant sub-judgment** (when a beat routes to `kinetic-word`, pick the variant by word class — from direct @tomnoske observation):
+- Semantic weight (noun / verb / punchline / stat) → `bold` — accent color, biggest
+- Connector (preposition / aux verb / article) → `light` — white, regular weight, smaller
+- Emotionally weighted abstract noun (tone shift) → `serif` — Georgia italic, white
+
+**hook-title routing:** when the video will overlay Troy's filmed footage and the first beat is a premise sentence (not a stat), open with `hook-title` — the Noske white-pill first-frame card.
+
 ---
 
 ## STEP 3 — Map beats to templates
@@ -73,8 +81,11 @@ Target 4–6 scenes. Pick by semantic structure, not surface words.
 
 ### Vector-text templates (Noske)
 
-**kinetic-word** — one giant accent word/stat, nothing else
-slots: `word`
+**kinetic-word** — one giant centered word/stat
+slots: `word` + optional `variant`: `bold` (accent, default) | `light` (white connector) | `serif` (italic emotional)
+
+**hook-title** — white rounded pill + black premise sentence, upper frame (Noske first-frame card)
+slots: `title` (full sentence ok, wraps automatically)
 
 **pov-card** — italic setup → giant accent punchline (≥3× setup)
 slots: `setup` `punchline`
@@ -207,6 +218,14 @@ Then read each `scene-N.png` with the Read tool as the visual layer the audit ca
 ```bash
 node ~/Documents/GitHub/mographify/bin/mographify.js record <HTML_PATH>
 ```
+
+## STEP 8B — PNG overlay export (only when Troy films himself and needs overlays for the editor)
+
+```bash
+node ~/Documents/GitHub/mographify/bin/mographify.js png <HTML_PATH>
+```
+
+Exports every scene as a static 1080×1920 PNG to `~/Desktop/<slug>-pngs/`. Runs the same QA audit first — export is BLOCKED (exit 2) on any brand violation. Use instead of (or alongside) record when the deliverable is text overlays on filmed footage, not a standalone MP4.
 
 ---
 

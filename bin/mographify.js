@@ -24,6 +24,7 @@ if (!cmd || cmd === '--help' || cmd === '-h') {
   ${Y}mographify assemble <plan.json>${R}            JSON plan → HTML
   ${Y}mographify record   <file.html>${R}            HTML → MP4
   ${Y}mographify qa       <file.html>${R}            screenshot every scene
+  ${Y}mographify png      <file.html>${R}            QA + export scene PNGs (overlay use)
   ${Y}mographify info     <file.html>${R}            show metadata
   ${Y}mographify templates${R}                       list available templates
 
@@ -149,6 +150,44 @@ if (cmd === 'qa') {
     process.exit(2);
   }
   ok('AUDIT PASSED — all scenes clean');
+  console.log('');
+  process.exit(0);
+}
+
+// ── png ───────────────────────────────────────────────────────────────────────
+// Static scene PNGs for overlaying on filmed footage. Same QA gate as `qa` —
+// export refuses to ship frames with brand violations.
+if (cmd === 'png') {
+  const htmlPath = path.resolve(args[1]);
+  if (!fs.existsSync(htmlPath)) { fail(`File not found: ${htmlPath}`); process.exit(1); }
+  const toolchain = assertToolchain();
+
+  spin('Capturing + auditing scenes');
+  let scenes;
+  try { ({ scenes } = qa(htmlPath, { pw: toolchain.pw })); }
+  catch (e) { process.stdout.write(' failed\n'); fail(e.message); process.exit(1); }
+  spinEnd();
+
+  const issueCount = scenes.reduce((n, s) => n + (s.issues || []).length, 0);
+  if (issueCount > 0) {
+    scenes.filter(s => s.issues?.length).forEach(s => {
+      fail(`Scene ${s.scene} — ${s.issues.length} issue(s)`);
+      s.issues.forEach(i => dim(`    ${i.type}: ${JSON.stringify(i)}`));
+    });
+    fail(`PNG EXPORT BLOCKED — fix ${issueCount} issue(s) first (run qa for report)`);
+    process.exit(2);
+  }
+
+  const slug = path.basename(htmlPath, '.html').replace(/^mographify-/, '');
+  const destDir = path.join(outDir || os.homedir() + '/Desktop', slug + '-pngs');
+  fs.mkdirSync(destDir, { recursive: true });
+  scenes.forEach(s => {
+    const dest = path.join(destDir, `scene-${s.scene}.png`);
+    fs.copyFileSync(s.path, dest);
+    ok(`Scene ${s.scene} → ${dest.replace(os.homedir(), '~')}`);
+  });
+  console.log('');
+  ok(`${scenes.length} PNGs (1080×1920) → ${destDir.replace(os.homedir(), '~')}`);
   console.log('');
   process.exit(0);
 }
